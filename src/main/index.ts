@@ -1,11 +1,12 @@
 import { join, resolve } from 'node:path'
 import { existsSync } from 'node:fs'
-import { app, BrowserWindow, dialog, nativeImage } from 'electron'
+import { app, BrowserWindow, dialog, nativeImage, screen } from 'electron'
 import { IpcSend } from '../shared/types'
 import { registerIpc } from './ipc'
 import { buildMenu } from './menu'
 import { configureAboutPanel } from './about'
 import { openExternalSafe } from './external'
+import { placeWindow } from './window-bounds'
 import {
   getWindowBounds,
   setWindowBounds,
@@ -107,7 +108,11 @@ function hardenNavigation(win: BrowserWindow): void {
 }
 
 function createWindow(): void {
-  const bounds = getWindowBounds()
+  const bounds = placeWindow(
+    getWindowBounds(),
+    screen.getAllDisplays().map((display) => display.workArea),
+    screen.getPrimaryDisplay().workArea
+  )
 
   mainWindow = new BrowserWindow({
     width: bounds.width,

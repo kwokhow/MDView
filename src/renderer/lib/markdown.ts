@@ -19,6 +19,9 @@ export interface RenderResult {
 
 const TASK_MARKER = /^\[([ xX])\][ \t]/
 
+/** The label on a code block that names no language. */
+const DEFAULT_CODE_LABEL = 'code'
+
 const md = new MarkdownIt({ html: true, linkify: true, typographer: false })
 
 /** "Heading Text — here!" → "heading-text--here", as GitHub builds anchor ids. */
@@ -41,16 +44,37 @@ function highlight(code: string, lang: string): string {
   return md.utils.escapeHtml(code)
 }
 
-/** Fenced code: highlighted, and tagged with its source line for scroll sync. */
+/**
+ * A code block drawn as a small window: dots, a label and a copy button in a
+ * bar above the code. The card carries the source line, so scroll sync lines up
+ * with its top edge. The copy button's icon is added once it reaches the DOM,
+ * because the sanitizer strips SVG.
+ */
+function codeCard(body: string, lang: string, line: string | number | null): string {
+  const lineAttr = line !== null ? ` data-line="${line}"` : ''
+  const safeLang = md.utils.escapeHtml(lang)
+  const codeClass = lang ? `hljs language-${safeLang}` : 'hljs'
+  const bar =
+    '<div class="code-bar"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>' +
+    `<span class="code-label">${safeLang || DEFAULT_CODE_LABEL}</span>` +
+    '<button type="button" class="code-copy" title="Copy code" aria-label="Copy code"></button></div>'
+  return `<div class="code-card"${lineAttr}>${bar}<pre class="code-block"><code class="${codeClass}">${body}</code></pre></div>\n`
+}
+
 function renderFence(tokens: Token[], idx: number): string {
   const token = tokens[idx]
   const lang = token.info.trim().split(/\s+/)[0] ?? ''
-  const line = token.attrGet('data-line')
-  const lineAttr = line !== null ? ` data-line="${line}"` : ''
-  const safeLang = md.utils.escapeHtml(lang)
-  const langAttrs = lang ? ` data-lang="${safeLang}"` : ''
-  const codeClass = lang ? `hljs language-${safeLang}` : 'hljs'
-  return `<pre class="code-block"${lineAttr}${langAttrs}><code class="${codeClass}">${highlight(token.content, lang)}</code></pre>\n`
+  return codeCard(highlight(token.content, lang), lang, token.attrGet('data-line'))
+}
+
+function renderIndentedCode(tokens: Token[], idx: number): string {
+  const token = tokens[idx]
+  return codeCard(md.utils.escapeHtml(token.content), '', token.attrGet('data-line'))
+}
+
+/** What the copy button puts on the clipboard: the block minus its final newline. */
+export function copyableCode(text: string): string {
+  return text.replace(/\n$/, '')
 }
 
 /**
@@ -89,6 +113,7 @@ function taskLists(state: StateCore): void {
 
 md.core.ruler.push('mdview_task_lists', taskLists)
 md.renderer.rules.fence = renderFence
+md.renderer.rules.code_block = renderIndentedCode
 // Wrap tables so a table wider than the pane scrolls on its own instead of
 // pushing the page sideways.
 md.renderer.rules.table_open = (tokens, idx, options, _env, self) =>

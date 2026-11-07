@@ -1,5 +1,11 @@
+import { Check, Copy } from 'lucide'
+import { copyableCode } from '../lib/markdown'
 import { sanitizePreview } from '../lib/sanitize'
 import { lineToOffset, normalizeAnchors, offsetToLine, type LineAnchor } from '../lib/scroll-map'
+import { icon } from './icons'
+
+const COPY_ICON_SIZE = 14
+const COPIED_FEEDBACK_MS = 1500
 
 export interface PreviewHandlers {
   onScroll: () => void
@@ -7,6 +13,8 @@ export interface PreviewHandlers {
   onLink: (href: string) => void
   /** A task-list checkbox was clicked; the 0-based source line of its item. */
   onToggleTask: (line: number) => void
+  /** The clipboard refused a code block's copy button; why, for the user. */
+  onCopyFailed: (reason: string) => void
 }
 
 /**
@@ -36,6 +44,9 @@ export class PreviewPane {
   render(html: string, baseDir: string | null): void {
     this.content.replaceChildren(sanitizePreview(html, baseDir))
     this.invalidate()
+    for (const button of this.content.querySelectorAll('button.code-copy')) {
+      button.replaceChildren(icon(Copy, COPY_ICON_SIZE))
+    }
     for (const img of this.content.querySelectorAll('img')) {
       img.addEventListener('load', () => this.invalidate(), { once: true })
     }
@@ -113,8 +124,34 @@ export class PreviewPane {
     return this.anchorCache
   }
 
+  private async copyCode(button: Element, handlers: PreviewHandlers): Promise<void> {
+    const code = button.closest('.code-card')?.querySelector<HTMLElement>('pre code')
+    if (!code) return
+    try {
+      // innerText, not textContent: copy what the reader can see, so a document
+      // can't put text on the clipboard from a hidden span inside the block.
+      await window.api.copyText(copyableCode(code.innerText))
+    } catch (error) {
+      handlers.onCopyFailed(error instanceof Error ? error.message : String(error))
+      return
+    }
+    button.classList.add('copied')
+    button.setAttribute('aria-label', 'Copied')
+    button.replaceChildren(icon(Check, COPY_ICON_SIZE))
+    setTimeout(() => {
+      button.classList.remove('copied')
+      button.setAttribute('aria-label', 'Copy code')
+      button.replaceChildren(icon(Copy, COPY_ICON_SIZE))
+    }, COPIED_FEEDBACK_MS)
+  }
+
   private handleClick(event: MouseEvent, handlers: PreviewHandlers): void {
     const target = event.target as Element | null
+    const copy = target?.closest('button.code-copy')
+    if (copy) {
+      void this.copyCode(copy, handlers)
+      return
+    }
     const box = target?.closest('input.task-list-item-checkbox')
     if (box) {
       // The preview is read-only: edit the source line and let it re-render.

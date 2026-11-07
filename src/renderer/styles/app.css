@@ -5,6 +5,9 @@
 :root {
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  /* Preview code. Cascadia follows Consolas to supply the arrows Consolas lacks
+     at a near-identical width, so box-drawing diagrams keep their columns. */
+  --font-code: Consolas, 'Cascadia Mono', 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
   --content-zoom: 1;
   --sidebar-width: 244px;
 
@@ -31,6 +34,7 @@
   --editor-code-bg: rgba(175, 184, 193, 0.12);
 
   --code-bg: #f6f8fa;
+  --code-bar-bg: #eaeef2;
   --inline-code-bg: rgba(129, 139, 152, 0.14);
   --mark-bg: #fff8c5;
   --find-all-bg: rgba(255, 223, 93, 0.55);
@@ -78,6 +82,7 @@
   --editor-code-bg: rgba(110, 118, 129, 0.1);
 
   --code-bg: #151b23;
+  --code-bar-bg: #212830;
   --inline-code-bg: rgba(110, 118, 129, 0.35);
   --mark-bg: rgba(187, 128, 9, 0.35);
   --find-all-bg: rgba(187, 128, 9, 0.45);

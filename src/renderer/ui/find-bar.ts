@@ -72,7 +72,11 @@ export class FindBar {
     this.active = -1
     const needle = query.trim().toLowerCase()
     if (needle) {
-      const walker = document.createTreeWalker(this.host, NodeFilter.SHOW_TEXT)
+      const walker = document.createTreeWalker(this.host, NodeFilter.SHOW_TEXT, {
+        // A code card's label is app chrome, not text in the document.
+        acceptNode: (node) =>
+          node.parentElement?.closest('.code-bar') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      })
       for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
         const hay = (node.nodeValue ?? '').toLowerCase()
         for (let at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + needle.length)) {

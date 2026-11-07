@@ -30,6 +30,17 @@ describe('sanitizePreview', () => {
     expect(out).toContain('class="table-wrap"')
   })
 
+  it('keeps the code card chrome through sanitizing', () => {
+    const { html } = renderMarkdown('```sql\nSELECT 1;\n```\n')
+    const box = document.createElement('div')
+    box.append(sanitizePreview(html, null))
+    expect(box.querySelector('.code-card')?.getAttribute('data-line')).toBe('0')
+    expect(box.querySelectorAll('.code-dots i')).toHaveLength(3)
+    expect(box.querySelector('.code-label')?.textContent).toBe('sql')
+    expect(box.querySelector('button.code-copy')?.getAttribute('aria-label')).toBe('Copy code')
+    expect(box.querySelector('.code-card pre code')?.textContent).toBe('SELECT 1;\n')
+  })
+
   it('keeps table alignment styles but drops any other inline style (e.g. CSS url() loads)', () => {
     const out = toHtml(
       sanitizePreview('<table><tr><td style="text-align:right">1</td><td style="background:url(//evil/x.png)">2</td></tr></table>', null)

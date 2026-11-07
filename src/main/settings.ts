@@ -1,5 +1,6 @@
 import Store from 'electron-store'
 import type { SessionState, ThemeName, ViewMode, ViewPrefs } from '../shared/types'
+import { DEFAULT_WINDOW_SIZE } from './window-bounds'
 
 /** Persisted app settings: window geometry, theme, session, view preferences. */
 interface SettingsSchema {
@@ -26,7 +27,7 @@ const DEFAULT_PREFS: ViewPrefs = {
 
 const store = new Store<SettingsSchema>({
   defaults: {
-    windowBounds: { width: 1280, height: 820 },
+    windowBounds: { ...DEFAULT_WINDOW_SIZE },
     maximized: false,
     theme: 'light',
     lastFile: null,

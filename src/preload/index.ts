@@ -43,6 +43,7 @@ const api: MdViewApi = {
   setDirty: (dirty) => ipcRenderer.send(IpcNotify.docSetDirty, dirty),
   addRecent: (path) => ipcRenderer.send(IpcNotify.recentAdd, path),
   openExternal: (url) => ipcRenderer.send(IpcNotify.openExternal, url),
+  copyText: (text) => ipcRenderer.invoke(IpcInvoke.clipboardWrite, text) as Promise<void>,
   getPathForFile: (file) => webUtils.getPathForFile(file),
   confirmClose: () => ipcRenderer.send(IpcNotify.confirmClose),
 

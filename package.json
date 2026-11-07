@@ -1,6 +1,6 @@
 {
   "name": "mdview",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "MDView by KEC — a split-view Markdown editor and viewer for Windows",
   "main": "./out/main/index.js",
   "author": {

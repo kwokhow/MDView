@@ -13,7 +13,8 @@ export const IpcInvoke = {
   askSaveChanges: 'app:askSaveChanges',
   themeGet: 'theme:get',
   prefsGet: 'prefs:get',
-  lineNumbersGet: 'view:lineNumbersGet'
+  lineNumbersGet: 'view:lineNumbersGet',
+  clipboardWrite: 'clipboard:write'
 } as const
 
 /** Fire-and-forget channels: renderer notifies main. */
@@ -144,6 +145,8 @@ export interface MdViewApi {
   addRecent: (path: string) => void
   /** Open an http(s)/mailto link in the system browser. Other schemes are ignored. */
   openExternal: (url: string) => void
+  /** Put text on the system clipboard, with the OS's line endings. */
+  copyText: (text: string) => Promise<void>
   /** Absolute path of a file dropped onto the window. */
   getPathForFile: (file: File) => string
   /** Subscribe to line-number preference changes made from the View menu. */

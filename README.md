@@ -59,6 +59,9 @@ kept. To remove, use **Settings → Apps → Installed apps → MDView → Unins
 - Prose wraps to the width of each pane and reflows when you resize the window.
   Code blocks keep their exact shape — box diagrams and aligned SQL are never
   rewrapped — and scroll sideways if they are wider than the pane.
+- Each code block in the preview has a title bar showing its language and a
+  **copy button** that puts the block on the clipboard. Colouring is applied
+  only when the block names a language (for example ` ```sql `).
 - Tables size to their content, wrap long cells, and scroll on their own when
   they are genuinely too wide.
 - Tick a task checkbox in the preview and the source line updates.
@@ -87,9 +90,10 @@ toolbar and in the **Format** menu.
 
 ### Settings that are remembered
 Open tabs, the active tab, view mode, split position, sync scroll, sidebar,
-text zoom, theme, and window size. **View → Line Numbers** and **View → Check
-Spelling** (off by default — Markdown is full of identifiers a dictionary
-flags) are remembered too.
+text zoom, theme, and window size and position. If the screen the window was on
+has gone, it opens on the primary screen instead. **View → Line Numbers** and
+**View → Check Spelling** (off by default — Markdown is full of identifiers a
+dictionary flags) are remembered too.
 
 ---
 
@@ -126,6 +130,7 @@ src/
 │  ├─ files.ts            read/write, open/save dialogs, recent documents
 │  ├─ external.ts         the only way to open a link (http/https/mailto only)
 │  ├─ settings.ts         electron-store: prefs, session, theme, window
+│  ├─ window-bounds.ts    keeps the window on a connected screen at startup
 │  ├─ menu.ts             application menu → menu:command
 │  └─ about.ts
 ├─ preload/index.ts      contextBridge → window.api (named, typed methods only)

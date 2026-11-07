@@ -1,4 +1,5 @@
-import { ipcMain, BrowserWindow, dialog } from 'electron'
+import { ipcMain, BrowserWindow, clipboard, dialog } from 'electron'
+import { EOL } from 'node:os'
 import {
   IpcInvoke,
   IpcNotify,
@@ -114,6 +115,12 @@ export function registerIpc(hooks: IpcHooks): void {
   ipcMain.handle(IpcInvoke.askSaveChanges, (event, name: unknown) =>
     askSaveChanges(ownerWindow(event), name)
   )
+
+  // Here rather than navigator.clipboard, which refuses unless the window has
+  // focus. EOL because Windows apps expect CRLF in pasted text.
+  ipcMain.handle(IpcInvoke.clipboardWrite, (_event, text: unknown) => {
+    clipboard.writeText(requireText(text).replace(/\r?\n/g, EOL))
+  })
 
   ipcMain.handle(IpcInvoke.themeGet, (): ThemeName => getTheme())
   ipcMain.handle(IpcInvoke.prefsGet, (): ViewPrefs => getPrefs())

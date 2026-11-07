@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderMarkdown, slugify } from './markdown'
+import { copyableCode, renderMarkdown, slugify } from './markdown'
 
 describe('slugify', () => {
   it('matches GitHub anchor ids', () => {
@@ -34,10 +34,47 @@ describe('renderMarkdown', () => {
     expect(headings[0].text).toBe('Use lis_simulation now')
   })
 
-  it('renders fenced code highlighted, with its source line and language', () => {
+  it('renders fenced code highlighted, in a card tagged with its source line', () => {
     const { html } = renderMarkdown('text\n\n```sql\nSELECT 1;\n```\n')
-    expect(html).toContain('<pre class="code-block" data-line="2" data-lang="sql">')
+    expect(html).toContain('<div class="code-card" data-line="2">')
     expect(html).toContain('<code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>')
+  })
+
+  it('gives each code card window dots and a copy button', () => {
+    const { html } = renderMarkdown('```sql\nSELECT 1;\n```\n')
+    expect(html).toContain('<span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span>')
+    expect(html).toContain('<button type="button" class="code-copy" title="Copy code" aria-label="Copy code"></button>')
+  })
+
+  it('labels a code card with its language', () => {
+    const { html } = renderMarkdown('```sql\nSELECT 1;\n```\n')
+    expect(html).toContain('<span class="code-label">sql</span>')
+  })
+
+  it('labels a fence with no language "code" and leaves its text uncoloured', () => {
+    const { html } = renderMarkdown("```\nLog In (today's path)\n```\n")
+    expect(html).toContain('<span class="code-label">code</span>')
+    expect(html).toContain("<code class=\"hljs\">Log In (today's path)")
+    expect(html).not.toContain('hljs-')
+  })
+
+  it('gives indented code the same card as a fence', () => {
+    const { html } = renderMarkdown('text\n\n    indented <b>\n')
+    expect(html).toContain('<div class="code-card" data-line="2">')
+    expect(html).toContain('<span class="code-label">code</span>')
+    expect(html).toContain('indented &lt;b&gt;')
+  })
+
+  it('escapes a hostile language name in the label', () => {
+    const { html } = renderMarkdown('```<img/src=x>\ncode\n```\n')
+    expect(html).toContain('<span class="code-label">&lt;img/src=x&gt;</span>')
+    expect(html).not.toContain('<img')
+  })
+
+  it('copies code without the final newline, keeping the rest exactly', () => {
+    expect(copyableCode('  a\n\n  b\n')).toBe('  a\n\n  b')
+    expect(copyableCode('no newline')).toBe('no newline')
+    expect(copyableCode('')).toBe('')
   })
 
   it('escapes code in unknown languages', () => {

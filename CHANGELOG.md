@@ -2,6 +2,23 @@
 
 All notable changes to MDView are documented here.
 
+## [2.0.2] — 2026-11-07
+
+### Added
+- Code blocks in the preview are drawn as small windows: a title bar with the
+  block's language and a **copy** button. Find in the preview ignores the labels.
+
+### Changed
+- Preview code uses Consolas at a slightly smaller size, so wide diagrams fit
+  more often without scrolling. Columns stay aligned to within a third of a
+  character.
+- In highlighted code, operators are blue rather than red.
+
+### Fixed
+- MDView no longer reopens out of reach when the screen it was last on has gone,
+  such as an unplugged monitor or a remote desktop session with fewer screens. It
+  opens in the middle of the primary screen instead, shrunk to fit if needed.
+
 ## [2.0.1] — 2026-10-03
 
 ### Fixed

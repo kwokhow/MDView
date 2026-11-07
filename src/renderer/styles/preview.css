@@ -62,6 +62,7 @@
 .markdown-body dl,
 .markdown-body pre,
 .markdown-body details,
+.markdown-body .code-card,
 .markdown-body .table-wrap {
   margin: 0 0 1em;
 }
@@ -130,7 +131,7 @@
 .markdown-body code,
 .markdown-body kbd,
 .markdown-body pre {
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
 }
 
 .markdown-body :not(pre) > code {
@@ -142,7 +143,6 @@
 }
 
 .markdown-body pre {
-  position: relative;
   padding: 14px 16px;
   font-size: 0.86em;
   line-height: 1.55;
@@ -165,20 +165,99 @@
   overflow-wrap: normal;
 }
 
-.markdown-body pre[data-lang] {
-  padding-top: 28px;
+/* Code blocks are small windows: dots, a label and a copy button in a bar above
+   the code. Sizes are in em so the whole card follows the text zoom. */
+.markdown-body .code-card {
+  font-size: 0.8em;
+  line-height: 1.45;
+  background: var(--code-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
 }
 
-.markdown-body pre[data-lang]::before {
-  content: attr(data-lang);
-  position: absolute;
-  top: 7px;
-  right: 12px;
-  font-family: var(--font-ui);
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fg-subtle);
+.markdown-body .code-card pre {
+  margin: 0;
+  padding: 1.2em;
+  font-size: inherit;
+  line-height: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.markdown-body .code-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.35em;
+  min-height: 2.25em;
+  padding: 0 0.75em 0 0.95em;
+  background: var(--code-bar-bg);
+  /* Selecting across a block must not pick up the label. */
+  user-select: none;
+}
+
+.markdown-body .code-dots {
+  display: flex;
+  flex: none;
+  gap: 0.43em;
+}
+
+.markdown-body .code-dots i {
+  width: 0.73em;
+  height: 0.73em;
+  border-radius: 50%;
+}
+
+.markdown-body .code-dots i:nth-child(1) {
+  background: #ff5f57;
+}
+
+.markdown-body .code-dots i:nth-child(2) {
+  background: #febc2e;
+}
+
+.markdown-body .code-dots i:nth-child(3) {
+  background: #28c840;
+}
+
+.markdown-body .code-label {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-code);
+  font-size: 0.875em;
+  color: var(--fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.markdown-body .code-copy {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  margin-left: auto;
+  padding: 0;
+  color: var(--fg-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.markdown-body .code-copy:hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+
+.markdown-body .code-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.markdown-body .code-copy.copied {
+  color: var(--tok-tag);
 }
 
 .markdown-body kbd {
@@ -275,8 +354,7 @@
 .hljs-template-tag,
 .hljs-template-variable,
 .hljs-type,
-.hljs-variable.language_,
-.hljs-operator {
+.hljs-variable.language_ {
   color: var(--tok-keyword);
 }
 
@@ -292,6 +370,7 @@
 .hljs-literal,
 .hljs-meta,
 .hljs-number,
+.hljs-operator,
 .hljs-selector-attr,
 .hljs-selector-class,
 .hljs-selector-id,

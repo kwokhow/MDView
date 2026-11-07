@@ -77,7 +77,8 @@ async function init(): Promise<void> {
   const preview = new PreviewPane(byId('preview-scroller'), byId('preview'), {
     onScroll: () => workbench?.onPreviewScroll(),
     onLink: (href) => workbench?.openLink(href),
-    onToggleTask: (line) => workbench?.toggleTask(line)
+    onToggleTask: (line) => workbench?.toggleTask(line),
+    onCopyFailed: (reason) => status.showMessage(`Could not copy: ${reason}`)
   })
   const layout = new Layout(byId('workspace'), byId('divider'), prefs, (next) => window.api.setPrefs(next))
   const toolbar = new Toolbar(byId('toolbar'), (command) => run(command))
