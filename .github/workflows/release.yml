@@ -46,3 +46,12 @@ jobs:
         run: npx electron-builder --win nsis portable --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # electron-builder writes build/release-notes.md only into latest.yml, not
+      # the release page. bash because pwsh, the Windows default, would read
+      # $GITHUB_REF_NAME as an empty PowerShell variable.
+      - name: Set release description
+        shell: bash
+        run: gh release edit "$GITHUB_REF_NAME" --notes-file build/release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

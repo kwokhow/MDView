@@ -23,8 +23,7 @@ All notable changes to MDView are documented here.
 
 ### Fixed
 - Releases were being created on GitHub as hidden drafts, so no version was
-  publicly downloadable. Tagged builds now publish the release directly, with
-  release notes and install steps on the release page.
+  publicly downloadable. Tagged builds now publish the release directly.
 - The installer is now named `MDView-Setup-<version>.exe` (no spaces).
 
 No changes to the app itself since 2.0.0.
