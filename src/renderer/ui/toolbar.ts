@@ -17,6 +17,7 @@ import {
   PanelLeft,
   PenLine,
   Redo2,
+  RotateCw,
   SquareCode,
   Strikethrough,
   Sun,
@@ -98,11 +99,17 @@ export class Toolbar {
   private readonly viewButtons = new Map<ViewMode, HTMLButtonElement>()
   private readonly syncButton: HTMLButtonElement
   private readonly themeButton: HTMLButtonElement
+  private readonly reloadButton: HTMLButtonElement
 
   constructor(root: HTMLElement, dispatch: (command: MenuCommand) => void) {
     const lead = document.createElement('div')
     lead.className = 'tb-group'
-    lead.append(button('tb-btn', 'toggleSidebar', tooltip('Toggle sidebar', 'Ctrl+Alt+B'), [icon(PanelLeft)]))
+    // Reload sits apart from the formatting buttons: it works in Preview view too.
+    this.reloadButton = button('tb-btn', 'reload', tooltip('Reload from disk', 'F5'), [icon(RotateCw)])
+    lead.append(
+      button('tb-btn', 'toggleSidebar', tooltip('Toggle sidebar', 'Ctrl+Alt+B'), [icon(PanelLeft)]),
+      this.reloadButton
+    )
 
     // Formatting buttons scroll when the window is narrow; view controls never do.
     const edit = document.createElement('div')
@@ -171,6 +178,11 @@ export class Toolbar {
   setSync(on: boolean): void {
     this.syncButton.classList.toggle('on', on)
     this.syncButton.setAttribute('aria-pressed', String(on))
+  }
+
+  /** Only a document saved to a file can be reloaded. */
+  setCanReload(enabled: boolean): void {
+    this.reloadButton.disabled = !enabled
   }
 
   setTheme(theme: ThemeName): void {

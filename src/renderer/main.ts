@@ -129,6 +129,7 @@ async function init(): Promise<void> {
     save: () => void wb.save(),
     saveAs: () => void wb.saveAs(),
     saveAll: () => void wb.saveAll(),
+    reload: () => void wb.reload(),
     closeTab: () => void wb.closeTab(),
     nextTab: () => wb.cycle(1),
     prevTab: () => wb.cycle(-1),

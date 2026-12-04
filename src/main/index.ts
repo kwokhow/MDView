@@ -7,15 +7,19 @@ import { buildMenu } from './menu'
 import { configureAboutPanel } from './about'
 import { openExternalSafe } from './external'
 import { placeWindow } from './window-bounds'
+import { REOPEN_BUTTONS, REOPEN_CANCEL_ID, readReopenAnswer, reopenQuestion, shouldRestore } from './reopen'
 import {
   getWindowBounds,
   setWindowBounds,
   getMaximized,
   setMaximized,
-  getLastFile,
   getSession,
   getSpellcheck,
-  getTheme
+  getTheme,
+  getReopenMode,
+  setReopenMode,
+  getReopenNext,
+  setReopenNext
 } from './settings'
 
 let mainWindow: BrowserWindow | null = null
@@ -37,6 +41,10 @@ function windowIcon(): Electron.NativeImage | undefined {
 /** Per-window close-guard state. Single-window app, but kept explicit. */
 let isDirty = false
 let forceClose = false
+/** The reopen question is showing, so further close clicks are ignored. */
+let closePromptOpen = false
+/** Windows is shutting down or signing out, which must not wait for an answer. */
+let sessionEnding = false
 /** A file path requested before the window/renderer was ready. */
 let pendingOpenPath: string | null = null
 /** "Open with" file from the launch command line; consumed by the first startup request. */
@@ -60,16 +68,16 @@ function samePath(a: string, b: string): boolean {
 
 /**
  * Files to open when the renderer boots: the previous session's tabs that
- * still exist (falling back to the pre-2.0 single "last file"), plus the
- * "open with" file, which becomes the active tab.
+ * still exist, if the user chose to reopen them, plus the "open with" file,
+ * which becomes the active tab.
  */
 function startupPaths(): { paths: string[]; activePath: string | null } {
+  const restore = shouldRestore(getReopenMode(), getReopenNext())
+  // A crash or a Windows shutdown never reaches the closing question; losing
+  // the open files then would be worse than reopening them.
+  setReopenNext(true)
   const session = getSession()
-  let paths = session.paths.filter((p) => existsSync(p))
-  if (paths.length === 0) {
-    const last = getLastFile()
-    if (last && existsSync(last)) paths = [last]
-  }
+  let paths = restore ? session.paths.filter((p) => existsSync(p)) : []
   let activePath =
     session.activePath && paths.includes(session.activePath) ? session.activePath : (paths.at(-1) ?? null)
 
@@ -105,6 +113,78 @@ function hardenNavigation(win: BrowserWindow): void {
     event.preventDefault()
     openExternalSafe(url)
   })
+}
+
+/**
+ * Ask whether the open files should come back next time, unless the user has
+ * chosen always or never. False if they cancelled, so MDView stays open.
+ */
+async function confirmReopen(win: BrowserWindow): Promise<boolean> {
+  const paths = getSession().paths.filter((p) => existsSync(p))
+  if (paths.length === 0 || getReopenMode() !== 'ask') return true
+  const { message, detail } = reopenQuestion(paths)
+  const { response, checkboxChecked } = await dialog.showMessageBox(win, {
+    type: 'question',
+    title: 'Close MDView',
+    message,
+    detail,
+    buttons: [...REOPEN_BUTTONS],
+    defaultId: 0,
+    cancelId: REOPEN_CANCEL_ID,
+    noLink: true,
+    checkboxLabel: "Don't ask again",
+    checkboxChecked: false
+  })
+  const answer = readReopenAnswer(response, checkboxChecked)
+  if (!answer.proceed) return false
+  setReopenNext(answer.reopen)
+  if (answer.remember) {
+    setReopenMode(answer.reopen ? 'always' : 'never')
+    buildMenu()
+  }
+  return true
+}
+
+/** Everything is saved or discarded: ask about reopening, then close. */
+async function finishClose(win: BrowserWindow): Promise<void> {
+  // A second close signal (X pressed again during Save All) must not stack a
+  // second question whose answer could override the first.
+  if (closePromptOpen) return
+  if (!sessionEnding) {
+    closePromptOpen = true
+    let proceed = false
+    try {
+      proceed = await confirmReopen(win)
+    } finally {
+      closePromptOpen = false
+    }
+    if (!proceed) return
+  }
+  if (win.isDestroyed()) return
+  forceClose = true
+  win.destroy()
+}
+
+/** The user asked to close: deal with unsaved changes first. */
+function requestClose(win: BrowserWindow): void {
+  if (isDirty) {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      buttons: ['Save All', "Don't Save", 'Cancel'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+      title: 'Unsaved changes',
+      message: 'Some documents have unsaved changes. Save them before closing?'
+    })
+    if (choice === 0) {
+      // The renderer saves everything, then calls confirmClose, which finishes the close.
+      win.webContents.send(IpcSend.requestSaveBeforeClose)
+      return
+    }
+    if (choice !== 1) return
+  }
+  void finishClose(win)
 }
 
 function createWindow(): void {
@@ -156,27 +236,15 @@ function createWindow(): void {
   mainWindow.on('resize', saveBounds)
   mainWindow.on('move', saveBounds)
 
-  // Dirty-state close guard.
+  // Closing asks about unsaved changes, then whether to reopen the files next time.
   mainWindow.on('close', (event) => {
-    if (forceClose || !isDirty || !mainWindow) return
+    if (forceClose || !mainWindow) return
     event.preventDefault()
-    const choice = dialog.showMessageBoxSync(mainWindow, {
-      type: 'warning',
-      buttons: ['Save All', "Don't Save", 'Cancel'],
-      defaultId: 0,
-      cancelId: 2,
-      noLink: true,
-      title: 'Unsaved changes',
-      message: 'Some documents have unsaved changes. Save them before closing?'
-    })
-    if (choice === 0) {
-      // Ask renderer to save everything; it calls confirmClose() when done.
-      mainWindow.webContents.send(IpcSend.requestSaveBeforeClose)
-    } else if (choice === 1) {
-      forceClose = true
-      mainWindow.destroy()
-    }
-    // choice === 2 (Cancel): keep the window open.
+    if (!closePromptOpen) requestClose(mainWindow)
+  })
+  // Windows is ending the session: never hold that up with the reopen question.
+  mainWindow.on('session-end', () => {
+    sessionEnding = true
   })
 
   mainWindow.on('closed', () => {
@@ -221,8 +289,7 @@ if (!gotLock) {
         isDirty = dirty
       },
       onConfirmClose: (win) => {
-        forceClose = true
-        win.destroy()
+        void finishClose(win)
       }
     })
     configureAboutPanel()

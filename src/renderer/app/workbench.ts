@@ -4,6 +4,7 @@ import { renderMarkdown, slugify, type Heading } from '../lib/markdown'
 import { basename, classifyLink, dirname } from '../lib/paths'
 import { computeStats } from '../lib/stats'
 import { toggleTaskAtLine } from '../lib/format'
+import { replacementFor } from '../lib/reload'
 import * as tabs from '../lib/tabs'
 import type { Tab, TabList } from '../lib/tabs'
 import type { EditorPane } from '../ui/editor-pane'
@@ -214,6 +215,64 @@ export class Workbench {
     this.syncChrome()
   }
 
+  // -------------------------------------------------------------- reloading
+
+  /**
+   * Re-read the active document from disk and replace only the text that
+   * differs, so the reader keeps their place. Unsaved changes are discarded
+   * only after asking, and Undo brings them back.
+   */
+  async reload(): Promise<void> {
+    const tab = this.activeTab
+    if (!tab) return
+    if (!tab.path) {
+      this.p.status.showMessage('This document has not been saved yet, so there is no file to reload', 'info')
+      return
+    }
+    const { id, path } = tab
+    const name = tabs.tabName(tab)
+    let content = await this.readForReload(path, name)
+    if (content === null || !this.isStillActive(id, path)) return
+
+    const differs = replacementFor(this.p.editor.state.doc.toString(), content) !== null
+    if (differs && this.isActiveDirty()) {
+      if (!(await window.api.askReload(name))) return
+      // Read again: another program may have saved the file while the question was open.
+      content = await this.readForReload(path, name)
+      if (content === null || !this.isStillActive(id, path)) return
+    }
+    // Worked out again: the text may have changed while the question was open.
+    const change = replacementFor(this.p.editor.state.doc.toString(), content)
+    if (change) this.p.editor.replaceText(change)
+    const state = this.p.editor.state
+    this.list = tabs.updateTab(this.list, id, { state, savedDoc: state.doc })
+    this.savedAt.delete(id)
+    // The edit above marked the tab unsaved; the title, status and close guard must hear it is not.
+    this.syncChrome()
+    if (change) this.renderNow()
+    this.p.status.showMessage(change ? `Reloaded ${name} from disk` : `${name} is already up to date`, 'info')
+  }
+
+  /** The file's text, or null after telling the user why it could not be read. */
+  private async readForReload(path: string, name: string): Promise<string | null> {
+    try {
+      return (await window.api.readFile(path)).content
+    } catch (error) {
+      this.p.status.showMessage(`Could not reload ${name}: ${errorText(error)}`)
+      return null
+    }
+  }
+
+  private isStillActive(id: string, path: string): boolean {
+    const active = this.activeTab
+    return active !== null && active.id === id && active.path === path
+  }
+
+  private isActiveDirty(): boolean {
+    const active = this.activeTab
+    return active !== null && tabs.isDirty(active)
+  }
+
   // ---------------------------------------------------------------- closing
 
   /** Close a tab, asking to save unsaved changes. False if the user cancelled. */
@@ -419,6 +478,7 @@ export class Workbench {
 
     const active = this.activeTab
     const dirty = active ? tabs.isDirty(active) : false
+    this.p.toolbar.setCanReload(Boolean(active?.path))
     document.title = active ? `${dirty ? '● ' : ''}${tabs.tabName(active)} — MDView` : 'MDView'
     status.setDocument({
       path: active?.path ?? null,

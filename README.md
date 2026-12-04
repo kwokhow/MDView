@@ -6,7 +6,7 @@
 
 A **split-view Markdown editor and viewer** for Windows. Raw Markdown on the
 left, a live formatted preview on the right that scrolls in step with it. Open
-many files in tabs; your session is restored next time. Built as a native
+many files in tabs, and have them reopen next time. Built as a native
 desktop app with Electron.
 
 **MDView by KEC** · MIT License · © 2026 KEC
@@ -48,8 +48,8 @@ kept. To remove, use **Settings → Apps → Installed apps → MDView → Unins
 - **Sidebar** (toggle with `Ctrl+Alt+B`): the list of open files, and an
   **outline** of the current document's headings. Click a heading to jump to it;
   the section you are reading is highlighted.
-- **Toolbar**: formatting buttons, and on the right the **Editor / Split /
-  Preview** switch, **Sync** scroll, and the light/dark theme.
+- **Toolbar**: **reload from disk**, formatting buttons, and on the right the
+  **Editor / Split / Preview** switch, **Sync** scroll, and the light/dark theme.
 - **Status bar**: file path, save state, cursor position, word / character /
   line counts and reading time.
 
@@ -69,6 +69,10 @@ kept. To remove, use **Settings → Apps → Installed apps → MDView → Unins
   document; links to other `.md` files open them in a new tab. Images stored
   next to your document display in the preview.
 - Drag Markdown files onto the window to open them.
+- **Reload from disk** (toolbar button, **File** menu or `F5`) re-reads the
+  current file after another program has changed it. Only the changed text is
+  replaced, so you keep your place. If you have unsaved changes you are asked
+  first, and **Undo** brings them back.
 
 ### Keyboard shortcuts
 | Action | Shortcut |
@@ -84,9 +88,16 @@ kept. To remove, use **Settings → Apps → Installed apps → MDView → Unins
 | Editor / Split / Preview view | Ctrl+Alt+1 / Ctrl+Alt+2 / Ctrl+Alt+3 |
 | Toggle sidebar / theme | Ctrl+Alt+B / Ctrl+\ |
 | Zoom text in / out / reset | Ctrl+= / Ctrl+- / Ctrl+0 |
+| Reload the file from disk | F5 |
 
 Lists, task lists, quotes, code blocks, tables and horizontal rules are on the
 toolbar and in the **Format** menu.
+
+### Reopening your files
+When you close MDView with files open, it asks whether to reopen them next
+time. Tick **Don't ask again** to always (or never) reopen them without asking;
+change your mind under **File → Reopen Files at Startup**. If MDView or Windows
+shuts down without asking, your files reopen.
 
 ### Settings that are remembered
 Open tabs, the active tab, view mode, split position, sync scroll, sidebar,
@@ -131,6 +142,7 @@ src/
 │  ├─ external.ts         the only way to open a link (http/https/mailto only)
 │  ├─ settings.ts         electron-store: prefs, session, theme, window
 │  ├─ window-bounds.ts    keeps the window on a connected screen at startup
+│  ├─ reopen.ts           whether closing asks to reopen the open files
 │  ├─ menu.ts             application menu → menu:command
 │  └─ about.ts
 ├─ preload/index.ts      contextBridge → window.api (named, typed methods only)

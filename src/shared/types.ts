@@ -11,6 +11,7 @@ export const IpcInvoke = {
   fileSaveAs: 'file:saveAs',
   startupFiles: 'app:startupFiles',
   askSaveChanges: 'app:askSaveChanges',
+  askReload: 'app:askReload',
   themeGet: 'theme:get',
   prefsGet: 'prefs:get',
   lineNumbersGet: 'view:lineNumbersGet',
@@ -43,6 +44,7 @@ export type MenuCommand =
   | 'save'
   | 'saveAs'
   | 'saveAll'
+  | 'reload'
   | 'closeTab'
   | 'nextTab'
   | 'prevTab'
@@ -131,6 +133,8 @@ export interface MdViewApi {
   getStartupFiles: () => Promise<StartupFiles>
   /** Native Save / Don't Save / Cancel prompt for one document. */
   askSaveChanges: (name: string) => Promise<SaveChoice>
+  /** Native prompt before reloading a document with unsaved changes; true to reload. */
+  askReload: (name: string) => Promise<boolean>
   getTheme: () => Promise<ThemeName>
   setTheme: (theme: ThemeName) => void
   getPrefs: () => Promise<ViewPrefs>

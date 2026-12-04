@@ -34,6 +34,7 @@ const api: MdViewApi = {
     ipcRenderer.invoke(IpcInvoke.fileSaveAs, content, suggestedName) as Promise<SavedFile | null>,
   getStartupFiles: () => ipcRenderer.invoke(IpcInvoke.startupFiles) as Promise<StartupFiles>,
   askSaveChanges: (name) => ipcRenderer.invoke(IpcInvoke.askSaveChanges, name) as Promise<SaveChoice>,
+  askReload: (name) => ipcRenderer.invoke(IpcInvoke.askReload, name) as Promise<boolean>,
   getTheme: () => ipcRenderer.invoke(IpcInvoke.themeGet) as Promise<ThemeName>,
   setTheme: (theme) => ipcRenderer.send(IpcNotify.themeSet, theme),
   getPrefs: () => ipcRenderer.invoke(IpcInvoke.prefsGet) as Promise<ViewPrefs>,

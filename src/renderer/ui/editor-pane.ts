@@ -9,13 +9,23 @@ import {
   keymap,
   lineNumbers
 } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, indentWithTab, redo, selectAll, undo } from '@codemirror/commands'
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+  isolateHistory,
+  redo,
+  selectAll,
+  undo
+} from '@codemirror/commands'
 import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search'
 import { bracketMatching, syntaxHighlighting } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { languages } from '@codemirror/language-data'
 import { editorHighlight, editorTheme } from './editor-theme'
 import { codeBlockLines } from './code-lines'
+import type { TextReplacement } from '../lib/reload'
 
 export interface EditorHandlers {
   /** The active document's text changed (not fired for setState). */
@@ -79,6 +89,14 @@ export class EditorPane {
   run(spec: TransactionSpec, focus = true): void {
     this.view.dispatch(spec)
     if (focus) this.view.focus()
+  }
+
+  /**
+   * Apply text changed outside MDView. It is its own undo step, so Undo
+   * brings back what was there before, and it leaves focus where it was.
+   */
+  replaceText(change: TextReplacement): void {
+    this.view.dispatch({ changes: change, annotations: isolateHistory.of('full') })
   }
 
   undo(): void {

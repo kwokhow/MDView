@@ -20,7 +20,6 @@ import { openExternalSafe } from './external'
 import {
   getTheme,
   setTheme,
-  setLastFile,
   getLineNumbers,
   getPrefs,
   setPrefs,
@@ -54,13 +53,8 @@ function requireText(value: unknown): string {
   return value
 }
 
-function rememberOpened(path: string): void {
-  addRecentDocument(path)
-  setLastFile(path)
-}
-
 async function askSaveChanges(win: BrowserWindow | null, name: unknown): Promise<SaveChoice> {
-  const label = typeof name === 'string' && name.length > 0 ? name : 'this document'
+  const label = documentLabel(name)
   const options: Electron.MessageBoxOptions = {
     type: 'warning',
     buttons: ['Save', "Don't Save", 'Cancel'],
@@ -75,19 +69,38 @@ async function askSaveChanges(win: BrowserWindow | null, name: unknown): Promise
   return response === 0 ? 'save' : response === 1 ? 'discard' : 'cancel'
 }
 
+function documentLabel(name: unknown): string {
+  return typeof name === 'string' && name.length > 0 ? name : 'this document'
+}
+
+async function askReload(win: BrowserWindow | null, name: unknown): Promise<boolean> {
+  const options: Electron.MessageBoxOptions = {
+    type: 'warning',
+    buttons: ['Reload', 'Cancel'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+    title: 'Reload from disk',
+    message: `Discard your unsaved changes to ${documentLabel(name)} and reload it from disk?`,
+    detail: 'You can get your changes back afterwards with Undo (Ctrl+Z).'
+  }
+  const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+  return response === 0
+}
+
 /** Wire all main-process IPC handlers. Call once during app startup. */
 export function registerIpc(hooks: IpcHooks): void {
   ipcMain.handle(IpcInvoke.fileOpenDialog, async (event) => {
     const win = ownerWindow(event)
     if (!win) return []
     const opened = await openFilesViaDialog(win)
-    opened.forEach((f) => rememberOpened(f.path))
+    opened.forEach((f) => addRecentDocument(f.path))
     return opened
   })
 
   ipcMain.handle(IpcInvoke.fileRead, async (_event, path: unknown) => {
     const opened = await readMarkdownFile(requirePath(path))
-    rememberOpened(opened.path)
+    addRecentDocument(opened.path)
     return opened
   })
 
@@ -100,7 +113,7 @@ export function registerIpc(hooks: IpcHooks): void {
     if (!win) return null
     const name = typeof suggestedName === 'string' ? suggestedName : undefined
     const saved = await saveViaDialog(win, requireText(content), name)
-    if (saved) rememberOpened(saved.path)
+    if (saved) addRecentDocument(saved.path)
     return saved
   })
 
@@ -115,6 +128,8 @@ export function registerIpc(hooks: IpcHooks): void {
   ipcMain.handle(IpcInvoke.askSaveChanges, (event, name: unknown) =>
     askSaveChanges(ownerWindow(event), name)
   )
+
+  ipcMain.handle(IpcInvoke.askReload, (event, name: unknown) => askReload(ownerWindow(event), name))
 
   // Here rather than navigator.clipboard, which refuses unless the window has
   // focus. EOL because Windows apps expect CRLF in pasted text.

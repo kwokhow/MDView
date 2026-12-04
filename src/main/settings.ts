@@ -1,15 +1,18 @@
 import Store from 'electron-store'
 import type { SessionState, ThemeName, ViewMode, ViewPrefs } from '../shared/types'
 import { DEFAULT_WINDOW_SIZE } from './window-bounds'
+import { normalizeReopenMode, type ReopenMode } from './reopen'
 
 /** Persisted app settings: window geometry, theme, session, view preferences. */
 interface SettingsSchema {
   windowBounds: { width: number; height: number; x?: number; y?: number }
   maximized: boolean
   theme: ThemeName
-  /** Pre-2.0 single-file restore; read once as a fallback for an empty session. */
-  lastFile: string | null
   session: SessionState
+  /** Whether closing asks to reopen the open files, or always or never does. */
+  reopenMode: ReopenMode
+  /** The answer given when MDView last closed. */
+  reopenNext: boolean
   prefs: ViewPrefs
   spellcheck: boolean
   lineNumbers: boolean
@@ -30,8 +33,9 @@ const store = new Store<SettingsSchema>({
     windowBounds: { ...DEFAULT_WINDOW_SIZE },
     maximized: false,
     theme: 'light',
-    lastFile: null,
     session: { paths: [], activePath: null },
+    reopenMode: 'ask',
+    reopenNext: true,
     prefs: DEFAULT_PREFS,
     // Off by default: Markdown documents are full of code, identifiers and
     // product names that the dictionary flags as misspellings.
@@ -128,11 +132,18 @@ export function setLineNumbers(value: boolean): void {
   store.set('lineNumbers', value)
 }
 
-/** Absolute path of the most recently opened/saved file, or null. */
-export function getLastFile(): string | null {
-  return store.get('lastFile')
+export function getReopenMode(): ReopenMode {
+  return normalizeReopenMode(store.get('reopenMode'))
 }
 
-export function setLastFile(path: string | null): void {
-  store.set('lastFile', path)
+export function setReopenMode(mode: ReopenMode): void {
+  store.set('reopenMode', normalizeReopenMode(mode))
+}
+
+export function getReopenNext(): boolean {
+  return store.get('reopenNext') !== false
+}
+
+export function setReopenNext(value: boolean): void {
+  store.set('reopenNext', value)
 }

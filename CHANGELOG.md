@@ -2,6 +2,21 @@
 
 All notable changes to MDView are documented here.
 
+## [2.0.3] — 2026-12-04
+
+### Added
+- **Reload from disk**: a toolbar button, **File → Reload from Disk** and `F5`
+  re-read the current file, for when another program has changed it. Only the
+  changed text is replaced, so the cursor and scroll position stay put. With
+  unsaved changes you are asked first, and Undo brings them back.
+- Closing MDView with files open asks whether to reopen them next time. Tick
+  **Don't ask again** to always or never reopen them; change it later under
+  **File → Reopen Files at Startup**.
+
+### Fixed
+- Closing every tab and then restarting no longer brings back the last file you
+  had open.
+
 ## [2.0.2] — 2026-11-07
 
 ### Added

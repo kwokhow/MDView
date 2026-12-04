@@ -1,7 +1,8 @@
 import { Menu, BrowserWindow, shell, type MenuItemConstructorOptions } from 'electron'
 import { IpcSend, type MenuCommand } from '../shared/types'
 import { showAbout } from './about'
-import { getSpellcheck, setSpellcheck, getLineNumbers, setLineNumbers } from './settings'
+import { getSpellcheck, setSpellcheck, getLineNumbers, setLineNumbers, getReopenMode, setReopenMode } from './settings'
+import { REOPEN_MODES, type ReopenMode } from './reopen'
 
 /** Send a menu command to the focused window's renderer. */
 function dispatch(command: MenuCommand): void {
@@ -39,6 +40,24 @@ function toggleLineNumbers(menuItem: Electron.MenuItem): void {
   }
 }
 
+const REOPEN_LABELS: Record<ReopenMode, string> = {
+  ask: 'Ask When Closing',
+  always: 'Always',
+  never: 'Never'
+}
+
+/** File › Reopen Files at Startup: rebuilt from the stored setting each time the menu is built. */
+function reopenSubmenu(): MenuItemConstructorOptions[] {
+  const current = getReopenMode()
+  return REOPEN_MODES.map((mode) => ({
+    id: `reopen-${mode}`,
+    label: REOPEN_LABELS[mode],
+    type: 'radio',
+    checked: mode === current,
+    click: () => setReopenMode(mode)
+  }))
+}
+
 /** Build and install the application menu with accelerators. */
 export function buildMenu(): void {
   const template: MenuItemConstructorOptions[] = [
@@ -47,12 +66,15 @@ export function buildMenu(): void {
       submenu: [
         item('New Tab', 'new', 'CmdOrCtrl+N'),
         item('Open…', 'open', 'CmdOrCtrl+O'),
+        item('Reload from Disk', 'reload', 'F5'),
         { type: 'separator' },
         item('Save', 'save', 'CmdOrCtrl+S'),
         item('Save As…', 'saveAs', 'CmdOrCtrl+Shift+S'),
         item('Save All', 'saveAll', 'CmdOrCtrl+Alt+S'),
         { type: 'separator' },
         item('Close Tab', 'closeTab', 'CmdOrCtrl+W'),
+        { type: 'separator' },
+        { label: 'Reopen Files at Startup', submenu: reopenSubmenu() },
         { type: 'separator' },
         { role: 'quit' }
       ]
